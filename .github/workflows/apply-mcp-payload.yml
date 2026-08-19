@@ -4,13 +4,16 @@ on:
   push:
     branches:
       - agent/mcp-2026-07-28
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
 
 jobs:
   apply:
-    if: ${{ !contains(github.event.head_commit.message, '[mcp-payload-applied]') }}
+    if: ${{ github.event_name == 'pull_request' || !contains(github.event.head_commit.message, '[mcp-payload-applied]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
