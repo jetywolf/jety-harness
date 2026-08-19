@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.jety/
+.jety-volcengine/
+.omni/
+.omni-volcengine/
+.env
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+.DS_Store
+coverage/

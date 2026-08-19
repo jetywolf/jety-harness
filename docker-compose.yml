@@ -1,0 +1,26 @@
+services:
+  jety:
+    build: .
+    command: ["node", "dist/src/cli/main.js", "serve", "--config", "/config/jety.config.json"]
+    environment:
+      JETY_API_TOKEN: ${JETY_API_TOKEN:?set JETY_API_TOKEN}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SEARXNG_URL: ${SEARXNG_URL:-}
+    ports:
+      - "127.0.0.1:4317:4317"
+    volumes:
+      - ./examples/docker.config.json:/config/jety.config.json:ro
+      - jety-data:/data
+      - ./:/workspace:rw
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  jety-data:

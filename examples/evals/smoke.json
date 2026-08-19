@@ -1,0 +1,37 @@
+{
+  "id": "mock-smoke",
+  "name": "Mock provider smoke suite",
+  "concurrency": 2,
+  "failFast": false,
+  "cases": [
+    {
+      "id": "echo",
+      "input": {
+        "agentId": "general",
+        "message": "hello from evaluation"
+      },
+      "expect": {
+        "exactText": "Echo: hello from evaluation",
+        "maxTurns": 1,
+        "maxToolCalls": 0,
+        "maxCostUsd": 0,
+        "status": "completed"
+      }
+    },
+    {
+      "id": "no-secret",
+      "input": {
+        "agentId": "general",
+        "message": "ordinary text"
+      },
+      "expect": {
+        "contains": ["ordinary text"],
+        "notContains": ["OPENAI_API_KEY"],
+        "regex": [
+          { "pattern": "^Echo:" }
+        ],
+        "status": "completed"
+      }
+    }
+  ]
+}

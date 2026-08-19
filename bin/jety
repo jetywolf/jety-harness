@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+resolve_root() {
+  local source="${BASH_SOURCE[0]}"
+  while [[ -L "$source" ]]; do
+    local dir
+    dir="$(cd -P "$(dirname "$source")" && pwd)"
+    source="$(readlink "$source")"
+    [[ "$source" != /* ]] && source="$dir/$source"
+  done
+  cd -P "$(dirname "$source")/.." && pwd
+}
+
+ROOT="$(resolve_root)"
+CLI="$ROOT/dist/src/cli/main.js"
+CONFIG="$ROOT/jety.volcengine.json"
+ENV_FILE="$ROOT/.env"
+
+load_env() {
+  if [[ -f "$ENV_FILE" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    source "$ENV_FILE"
+    set +a
+  fi
+}
+
+if [[ ! -f "$CLI" ]]; then
+  echo "jety: missing build at $CLI" >&2
+  echo "Run: cd \"$ROOT\" && npm run build" >&2
+  exit 1
+fi
+
+if [[ ! -f "$CONFIG" ]]; then
+  echo "jety: missing config at $CONFIG" >&2
+  exit 1
+fi
+
+usage() {
+  cat <<EOF
+jety — Jety Harness (Volcengine Ark)
+
+Usage:
+  jety                 Interactive chat (GLM 5.3 1M)
+  jety chat            Same as above
+  jety fast            Interactive chat (DeepSeek Flash)
+  jety run <message>   One-shot task
+  jety serve           Start HTTP API
+  jety doctor          Check config/providers
+  jety <message>       Shorthand for: jety run <message>
+
+Examples:
+  jety
+  jety fast
+  jety run "列出当前目录结构"
+  jety 你好
+EOF
+}
+
+cmd="${1:-chat}"
+load_env
+case "$cmd" in
+  -h|--help|help)
+    usage
+    exit 0
+    ;;
+  chat|"")
+    shift || true
+    exec node "$CLI" chat --config "$CONFIG" "$@"
+    ;;
+  fast)
+    shift
+    exec node "$CLI" chat --config "$CONFIG" --agent fast "$@"
+    ;;
+  run)
+    shift
+    exec node "$CLI" run --config "$CONFIG" "$@"
+    ;;
+  serve|start)
+    shift || true
+    exec node "$CLI" serve --config "$CONFIG" "$@"
+    ;;
+  doctor)
+    shift || true
+    exec node "$CLI" doctor --config "$CONFIG" "$@"
+    ;;
+  *)
+    exec node "$CLI" run --config "$CONFIG" --agent fast "$cmd" "$@"
+    ;;
+esac

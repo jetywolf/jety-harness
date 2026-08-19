@@ -1,0 +1,60 @@
+{
+  "name": "jety-harness",
+  "version": "0.1.0",
+  "description": "A production-oriented, model-agnostic agent harness with tools, memory, policies, MCP, multi-agent orchestration, tracing, CLI, and HTTP/SSE APIs.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "clean": "rm -rf dist .jety",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/tests/*.test.js",
+    "start": "node dist/src/cli/main.js serve --config jety.volcengine.json",
+    "chat": "node dist/src/cli/main.js chat --config jety.volcengine.json",
+    "chat:fast": "node dist/src/cli/main.js chat --config jety.volcengine.json --agent fast",
+    "run": "node dist/src/cli/main.js run --config jety.volcengine.json",
+    "doctor": "node dist/src/cli/main.js doctor --config jety.volcengine.json",
+    "install:cli": "chmod +x bin/jety && ln -sf \"$(pwd)/bin/jety\" \"$HOME/.local/bin/jety\" && echo \"Installed: $HOME/.local/bin/jety\"",
+    "eval:smoke": "npm run build && node dist/src/cli/main.js eval examples/evals/smoke.json --config examples/minimal.config.json",
+    "check": "npm test && npm run eval:smoke && npm run smoke:package",
+    "package": "bash scripts/package.sh",
+    "smoke:package": "npm run build && node scripts/smoke-package.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.0"
+  },
+  "license": "MIT",
+  "bin": {
+    "jety": "dist/src/cli/main.js"
+  },
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    },
+    "./*": {
+      "types": "./dist/src/*.d.ts",
+      "import": "./dist/src/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "examples",
+    "schema",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "BUILD_VERIFICATION.md",
+    "CONTRIBUTING.md"
+  ],
+  "sideEffects": false
+}

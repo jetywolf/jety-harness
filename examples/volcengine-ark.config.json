@@ -1,0 +1,138 @@
+{
+  "$schema": "../schema/jety-config.schema.json",
+  "dataDir": "../.jety-volcengine",
+  "databasePath": "../.jety-volcengine/jety.sqlite",
+  "workspaceRoot": "..",
+  "providers": [
+    {
+      "id": "ark",
+      "type": "anthropic",
+      "apiKeyEnv": "ANTHROPIC_AUTH_TOKEN",
+      "baseUrl": "https://ark.cn-beijing.volces.com/api/coding/v1"
+    }
+  ],
+  "agents": [
+    {
+      "id": "general",
+      "name": "General Agent",
+      "description": "Volcengine Ark Coding Plan via Anthropic-compatible API.",
+      "directives": [
+        {
+          "id": "general-system",
+          "authority": "system",
+          "source": "config",
+          "immutable": true,
+          "text": "You are a rigorous general-purpose agent."
+        }
+      ],
+      "modelPolicy": {
+        "candidates": [
+          {
+            "providerId": "ark",
+            "model": "${ARK_MODEL:-glm-5.3[1m]}",
+            "priority": 0,
+            "requiredCapabilities": {
+              "tools": true,
+              "streaming": true
+            }
+          }
+        ],
+        "fallbackOn": [
+          "RATE_LIMIT",
+          "MODEL_HTTP_ERROR",
+          "ALL_MODEL_ROUTES_FAILED",
+          "TIMEOUT"
+        ]
+      },
+      "toolPatterns": [
+        "time.*",
+        "math.*",
+        "workspace.*"
+      ],
+      "skillIds": [],
+      "delegateAgentIds": [],
+      "memory": {
+        "enabled": false,
+        "autoRetrieve": false,
+        "autoConsolidate": false,
+        "includeSensitive": false
+      },
+      "context": {
+        "recentMessageLimit": 100,
+        "memoryLimit": 0,
+        "memoryTokenBudget": 0,
+        "toolLimit": 32,
+        "toolTokenBudget": 8000,
+        "reserveOutputTokens": 8192,
+        "compactionThreshold": 0.82,
+        "preserveRecentTurns": 6
+      },
+      "limits": {
+        "maxTurns": 16,
+        "maxToolCalls": 32,
+        "maxParallelToolCalls": 4,
+        "maxWallClockMs": 600000,
+        "maxInputTokens": 1000000,
+        "maxOutputTokensPerTurn": 8192,
+        "maxTotalTokens": 1500000,
+        "maxCostUsd": 100,
+        "maxDelegationDepth": 2
+      },
+      "parallelToolCalls": true,
+      "metadata": {}
+    }
+  ],
+  "policies": [
+    {
+      "id": "allow-safe-reads",
+      "priority": 100,
+      "effect": "allow",
+      "sideEffects": [
+        "none",
+        "local_read",
+        "network_read"
+      ],
+      "risks": [
+        "low",
+        "medium"
+      ],
+      "reason": "Allow bounded read-only operations"
+    },
+    {
+      "id": "ask-writes",
+      "priority": 50,
+      "effect": "ask",
+      "sideEffects": [
+        "local_write",
+        "network_write",
+        "external_irreversible"
+      ],
+      "reason": "Consequential writes require explicit approval"
+    }
+  ],
+  "mcpServers": [],
+  "skillDirectories": [
+    "skills"
+  ],
+  "plugins": [],
+  "secrets": {},
+  "scheduler": {
+    "enabled": false,
+    "pollIntervalMs": 1000,
+    "maxConcurrentJobs": 1,
+    "leaseMs": 3600000,
+    "misfireGraceMs": 30000
+  },
+  "logging": {
+    "level": "info",
+    "json": false,
+    "redactKeys": [
+      "authorization",
+      "apiKey",
+      "token",
+      "secret",
+      "password",
+      "cookie"
+    ]
+  }
+}
