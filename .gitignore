@@ -2,6 +2,7 @@ node_modules/
 dist/
 .jety/
 .jety-volcengine/
+.jety-providers/
 .omni/
 .omni-volcengine/
 .env

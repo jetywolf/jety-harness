@@ -83,6 +83,21 @@ The container listens on `127.0.0.1:4317` through Compose, persists state in the
 
 ## Use a real model
 
+Browse supported platforms:
+
+```bash
+jety providers
+```
+
+Generate a starter config or copy an example from `examples/providers/`:
+
+```bash
+jety init jety.config.json --provider openai
+cp examples/providers/deepseek.config.json jety.config.json
+```
+
+See [docs/PROVIDERS.md](docs/PROVIDERS.md) for OpenAI, Anthropic, Azure, Gemini, DeepSeek, Moonshot, Zhipu, Groq, OpenRouter, Ollama, SiliconFlow, and Volcengine Ark.
+
 Generate an OpenAI configuration:
 
 ```bash
@@ -225,7 +240,8 @@ Write and externally consequential tools go through policy and approval by defau
 ## CLI
 
 ```text
-jety init [file] [--provider mock|openai|anthropic|compatible]
+jety init [file] [--provider openai|anthropic|azure|gemini|deepseek|moonshot|zhipu|groq|openrouter|ollama|siliconflow|volcengine|volcengine-openai|compatible|mock]
+jety providers [--json]
 jety run <message> [--agent general] [--config file] [--json]
 jety chat [--agent general] [--config file]
 jety serve [--config file]

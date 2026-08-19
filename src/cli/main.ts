@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline/promises";
 import { stdin as input, stdout as output, stderr as errorOutput } from "node:process";
-import { loadRuntimeConfig, writeDefaultConfig } from "../config/loader.js";
+import { loadRuntimeConfig, writeDefaultConfig, listProviderPresets, isProviderPresetId, PROVIDER_PRESET_IDS } from "../config/loader.js";
 import { readFile, writeFile } from "node:fs/promises";
 import type { EvalSuite } from "../evals/runner.js";
 import { createHarness } from "../bootstrap.js";
@@ -27,7 +27,23 @@ function flag(args: ParsedArgs, name: string, fallback?: string): string | undef
 function bool(args: ParsedArgs, name: string): boolean { return args.flags.get(name) === true || args.flags.get(name) === "true"; }
 
 function help(): void {
-  output.write(`Jety Harness 0.1.0\n\nUsage:\n  jety init [file] [--provider mock|openai|anthropic|compatible|volcengine]\n  jety run <message> [--agent general] [--config jety.config.json] [--json]\n  jety chat [--agent general] [--config jety.config.json]\n  jety serve [--config jety.config.json]\n  jety doctor [--config jety.config.json]\n  jety eval <suite.json> [--config jety.config.json] [--out report.json] [--json]\n  jety inspect run|session|events|approvals <id> [--config jety.config.json]\n\nEnvironment:\n  OPENAI_API_KEY, ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, ARK_MODEL, SEARXNG_URL, JETY_ALLOWED_COMMANDS\n`);
+  output.write(`Jety Harness 0.1.0\n\nUsage:\n  jety init [file] [--provider ${PROVIDER_PRESET_IDS.join("|")}]\n  jety providers [--json]\n  jety run <message> [--agent general] [--config jety.config.json] [--json]\n  jety chat [--agent general] [--config jety.config.json]\n  jety serve [--config jety.config.json]\n  jety doctor [--config jety.config.json]\n  jety eval <suite.json> [--config jety.config.json] [--out report.json] [--json]\n  jety inspect run|session|events|approvals <id> [--config jety.config.json]\n\nEnvironment:\n  Provider-specific keys — run \`jety providers\`. Also JETY_API_TOKEN, SEARXNG_URL, JETY_ALLOWED_COMMANDS\n`);
+}
+
+function providersCommand(args: ParsedArgs): void {
+  const presets = listProviderPresets();
+  if (bool(args, "json")) {
+    output.write(`${JSON.stringify(presets, null, 2)}\n`);
+    return;
+  }
+  output.write("Supported provider presets:\n\n");
+  for (const preset of presets) {
+    output.write(`${preset.id.padEnd(18)} ${preset.label} (${preset.protocol})\n`);
+    for (const variable of preset.env) output.write(`  ${variable.required ? "*" : " "}${variable.name.padEnd(24)} ${variable.description}\n`);
+    if (preset.notes) output.write(`  note: ${preset.notes}\n`);
+    output.write("\n");
+  }
+  output.write(`Init example: jety init jety.config.json --provider openai\nExamples: examples/providers/\nDocs: docs/PROVIDERS.md\n`);
 }
 
 async function terminalApproval(approval: ApprovalRequestRecord): Promise<{ approved: boolean; resolvedBy: string; note?: string }> {
@@ -145,7 +161,14 @@ async function inspectCommand(args: ParsedArgs): Promise<void> {
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (args.command === "help" || bool(args, "help")) { help(); return; }
-  if (args.command === "init") { await writeDefaultConfig(args.positionals[0] ?? "jety.config.json", { provider: flag(args, "provider", "mock") as "mock" | "openai" | "anthropic" | "compatible" | "volcengine" }); output.write(`Created ${args.positionals[0] ?? "jety.config.json"}\n`); return; }
+  if (args.command === "init") {
+    const provider = flag(args, "provider", "mock")!;
+    if (!isProviderPresetId(provider)) throw new Error(`Unknown provider preset: ${provider}. Run jety providers`);
+    await writeDefaultConfig(args.positionals[0] ?? "jety.config.json", { provider });
+    output.write(`Created ${args.positionals[0] ?? "jety.config.json"} (${provider})\n`);
+    return;
+  }
+  if (args.command === "providers") { providersCommand(args); return; }
   if (args.command === "run") return runCommand(args);
   if (args.command === "chat") return chatCommand(args);
   if (args.command === "serve") return serveCommand(args);

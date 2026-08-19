@@ -101,6 +101,23 @@ jety serve        # 启动 HTTP API
 
 项目根目录的 `.env` 会自动加载（已在 `.gitignore` 中，不会提交到 Git）。
 
+## 接入真实模型
+
+查看支持的平台：
+
+```bash
+jety providers
+```
+
+生成配置或复制示例：
+
+```bash
+jety init jety.config.json --provider deepseek
+cp examples/providers/gemini.config.json jety.config.json
+```
+
+完整说明见 [docs/PROVIDERS.zh-CN.md](docs/PROVIDERS.zh-CN.md)（OpenAI、Anthropic、Azure、Gemini、DeepSeek、月之暗面、智谱、Groq、OpenRouter、Ollama、SiliconFlow、火山方舟等）。
+
 ## 接入火山方舟 Coding Plan
 
 已内置配置 `jety.volcengine.json`，使用 Anthropic 兼容接口：
@@ -274,7 +291,8 @@ Agent 是策略与能力集合，不是模型实例。它拥有：
 ## CLI
 
 ```text
-jety init [file] [--provider mock|openai|anthropic|compatible|volcengine]
+jety init [file] [--provider openai|anthropic|azure|gemini|deepseek|moonshot|zhipu|groq|openrouter|ollama|siliconflow|volcengine|volcengine-openai|compatible|mock]
+jety providers [--json]
 jety run <message> [--agent general] [--config file] [--json]
 jety chat [--agent general] [--config file]
 jety serve [--config file]

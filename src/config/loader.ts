@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import type { AgentDefinition, JsonObject, RuntimeConfig } from "../types.js";
 import { JetyError } from "../util/errors.js";
+import { type ProviderPresetId, PROVIDER_PRESETS, isProviderPresetId, listProviderPresets, PROVIDER_PRESET_IDS } from "./provider-presets.js";
 import { isJsonObject } from "../util/json.js";
 
 function parseDotEnv(text: string): Record<string, string> {
@@ -129,10 +130,19 @@ export function validateConfig(config: RuntimeConfig): void {
     if (provider.type === "openai-responses" || provider.type === "anthropic") {
       if (!provider.apiKeyEnv?.trim()) invalid(`Provider ${provider.id} requires apiKeyEnv`);
     }
-    if (provider.type === "openai-compatible") {
+    const baseUrl = "baseUrl" in provider && typeof provider.baseUrl === "string"
+      ? String(interpolateEnv(provider.baseUrl, process.env))
+      : undefined;
+    const assertHttpUrl = (value: string, label: string): void => {
       let parsed: URL;
-      try { parsed = new URL(provider.baseUrl); } catch { invalid(`Provider ${provider.id} has an invalid baseUrl`); }
-      if (!new Set(["http:", "https:"]).has(parsed!.protocol)) invalid(`Provider ${provider.id} baseUrl must use http or https`);
+      try { parsed = new URL(value); } catch { invalid(`${label} has an invalid baseUrl`); return; }
+      if (!new Set(["http:", "https:"]).has(parsed.protocol)) invalid(`${label} baseUrl must use http or https`);
+    };
+    if (provider.type === "openai-compatible") {
+      if (!baseUrl?.trim()) invalid(`Provider ${provider.id} requires baseUrl`);
+      assertHttpUrl(baseUrl!, `Provider ${provider.id}`);
+    } else if (baseUrl?.trim()) {
+      assertHttpUrl(baseUrl, `Provider ${provider.id}`);
     }
   }
 
@@ -222,31 +232,36 @@ export function validateConfig(config: RuntimeConfig): void {
   }
   if (!new Set(["debug", "info", "warn", "error"]).has(config.logging.level)) invalid(`Unknown logging level: ${config.logging.level}`);
 }
-export async function writeDefaultConfig(filename = "jety.config.json", options: { provider?: "mock" | "openai" | "anthropic" | "compatible" | "volcengine" } = {}): Promise<void> {
+
+export function applyProviderPreset(config: RuntimeConfig, preset: ProviderPresetId): void {
+  if (preset === "mock") {
+    config.providers = [{ id: "mock", type: "mock" }];
+    config.agents = [defaultAgent("mock", "mock-general")];
+    return;
+  }
+  if (preset === "compatible") {
+    config.providers = [{ id: "local", type: "openai-compatible", baseUrl: "${LOCAL_BASE_URL:-http://127.0.0.1:8000/v1}", apiKeyEnv: "LOCAL_API_KEY" }];
+    config.agents = [defaultAgent("local", "${LOCAL_MODEL:-local-model}")];
+    return;
+  }
+  const spec = PROVIDER_PRESETS[preset];
+  config.providers = structuredClone(spec.providers);
+  const agent = defaultAgent(spec.agentProviderId, spec.defaultModel);
+  if (preset === "volcengine") {
+    agent.limits.maxInputTokens = 1_000_000;
+    agent.limits.maxTotalTokens = 2_000_000;
+  }
+  config.agents = [agent];
+}
+
+export { isProviderPresetId, listProviderPresets, PROVIDER_PRESET_IDS };
+export type { ProviderPresetId } from "./provider-presets.js";
+
+export async function writeDefaultConfig(filename = "jety.config.json", options: { provider?: ProviderPresetId } = {}): Promise<void> {
   const absolute = path.resolve(filename);
   const base = path.dirname(absolute);
   const config = defaultRuntimeConfig(base);
-  switch (options.provider) {
-    case "openai":
-      config.providers = [{ id: "openai", type: "openai-responses", apiKeyEnv: "OPENAI_API_KEY" }];
-      config.agents = [defaultAgent("openai", "${OPENAI_MODEL:-gpt-5}")];
-      break;
-    case "anthropic":
-      config.providers = [{ id: "anthropic", type: "anthropic", apiKeyEnv: "ANTHROPIC_API_KEY" }];
-      config.agents = [defaultAgent("anthropic", "${ANTHROPIC_MODEL:-claude-sonnet-4-5}")];
-      break;
-    case "compatible":
-      config.providers = [{ id: "local", type: "openai-compatible", baseUrl: "${LOCAL_BASE_URL:-http://127.0.0.1:8000/v1}", apiKeyEnv: "LOCAL_API_KEY" }];
-      config.agents = [defaultAgent("local", "${LOCAL_MODEL:-local-model}")];
-      break;
-    case "volcengine":
-      config.providers = [{ id: "ark", type: "anthropic", apiKeyEnv: "ANTHROPIC_AUTH_TOKEN", baseUrl: "https://ark.cn-beijing.volces.com/api/coding/v1" }];
-      config.agents = [defaultAgent("ark", "${ARK_MODEL:-glm-5.3[1m]}")];
-      config.agents[0]!.limits.maxInputTokens = 1_000_000;
-      config.agents[0]!.limits.maxTotalTokens = 2_000_000;
-      break;
-    default: break;
-  }
+  applyProviderPreset(config, options.provider ?? "mock");
   const portable = {
     ...config,
     dataDir: ".jety",

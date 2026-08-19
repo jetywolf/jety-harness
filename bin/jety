@@ -48,6 +48,8 @@ Usage:
   jety run <message>   One-shot task
   jety serve           Start HTTP API
   jety doctor          Check config/providers
+  jety providers       List supported AI platform presets
+  jety init ...        Generate a provider config template
   jety <message>       Shorthand for: jety run <message>
 
 Examples:
@@ -84,6 +86,14 @@ case "$cmd" in
   doctor)
     shift || true
     exec node "$CLI" doctor --config "$CONFIG" "$@"
+    ;;
+  providers)
+    shift || true
+    exec node "$CLI" providers "$@"
+    ;;
+  init)
+    shift || true
+    exec node "$CLI" init "$@"
     ;;
   *)
     exec node "$CLI" run --config "$CONFIG" --agent fast "$cmd" "$@"

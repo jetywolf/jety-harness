@@ -18,6 +18,7 @@
     "run": "node dist/src/cli/main.js run --config jety.volcengine.json",
     "doctor": "node dist/src/cli/main.js doctor --config jety.volcengine.json",
     "install:cli": "chmod +x bin/jety && ln -sf \"$(pwd)/bin/jety\" \"$HOME/.local/bin/jety\" && echo \"Installed: $HOME/.local/bin/jety\"",
+    "providers:examples": "npm run build && node scripts/generate-provider-examples.mjs",
     "eval:smoke": "npm run build && node dist/src/cli/main.js eval examples/evals/smoke.json --config examples/minimal.config.json",
     "check": "npm test && npm run eval:smoke && npm run smoke:package",
     "package": "bash scripts/package.sh",
