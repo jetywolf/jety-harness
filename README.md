@@ -1,5 +1,7 @@
 # Jety Harness
 
+**English** | [简体中文](README.zh-CN.md)
+
 A production-oriented, model-agnostic general agent runtime for TypeScript and Node.js.
 
 Jety Harness implements the **harness around a reasoning model**: instruction hierarchy, context assembly, tool calling, permission gates, durable memory, multi-agent delegation, MCP, workflows, schedules, persistence, recovery, streaming APIs, observability, and evaluation. It does not include or imitate proprietary model weights, hidden prompts, or private chain-of-thought.
